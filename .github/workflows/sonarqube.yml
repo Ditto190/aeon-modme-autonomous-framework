@@ -19,10 +19,11 @@ jobs:
       - name: Skip until SONAR_TOKEN is set
         if: env.SONAR_TOKEN == ''
         run: echo "::notice::SONAR_TOKEN is not set, so SonarQube analysis is skipped."
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.SONAR_TOKEN != ''
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: SonarQube scan
         if: env.SONAR_TOKEN != ''
-        uses: SonarSource/sonarqube-scan-action@v8
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1

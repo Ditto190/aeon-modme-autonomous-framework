@@ -17,4 +17,7 @@ reviews:
       - "!skip-ai-review"
   path_filters:
     - "!**/*.lock"
+    - "!**/package-lock.json"
+    - "!**/pnpm-lock.yaml"
+    - "!**/yarn.lock"
     - "!**/dist/**"
