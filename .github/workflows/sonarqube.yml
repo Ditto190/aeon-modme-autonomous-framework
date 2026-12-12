@@ -1,0 +1,28 @@
+# SonarQube Cloud analysis on every PR and on pushes to main.
+# Free tier: public repos, and private repos up to 50k lines of code.
+# Needs a SONAR_TOKEN repo secret and sonar-project.properties at the repo root.
+name: SonarQube
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  sonarqube:
+    name: SonarQube Cloud
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: Skip until SONAR_TOKEN is set
+        if: env.SONAR_TOKEN == ''
+        run: echo "::notice::SONAR_TOKEN is not set, so SonarQube analysis is skipped."
+      - uses: actions/checkout@v6
+        if: env.SONAR_TOKEN != ''
+        with:
+          fetch-depth: 0
+      - name: SonarQube scan
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v8

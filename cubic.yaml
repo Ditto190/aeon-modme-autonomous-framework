@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://cubic.dev/schema/cubic-repository-config.schema.json
+# Goes at the repo root (read from the default branch only),
+# or once in a repo named cubic-config to cover every repo.
+# Free plan: 20 reviews a month shared across private repos, so skip
+# dependency bumps and docs-only PRs. "@cubic-dev-ai review" still works by hand.
+version: 1
+reviews:
+  check_drafts: false
+  ignore:
+    pr_labels:
+      - dependencies
+      - skip-ai-review
+    pr_titles:
+      - "Bump *"
+      - "chore(deps*"
+      - "docs:*"
+      - "docs(*"
+    files:
+      - "**/*.lock"
+      - "**/dist/**"

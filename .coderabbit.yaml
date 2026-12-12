@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# Public repos: CodeRabbit gives full reviews here (open-source plan).
+language: en-AU
+reviews:
+  auto_review:
+    enabled: true
+    drafts: false
+    ignore_usernames:
+      - "dependabot[bot]"
+      - "renovate[bot]"
+      - "github-actions[bot]"
+    ignore_title_keywords:
+      - "docs:"
+      - "docs("
+      - "chore(deps"
+    labels:
+      - "!skip-ai-review"
+  path_filters:
+    - "!**/*.lock"
+    - "!**/dist/**"
