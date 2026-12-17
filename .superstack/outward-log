@@ -1,0 +1,4 @@
+2026-12-14T02:01:20 gate=outward PASS-receipt verb=git push cmd=git commit -q -m "docs(memory): record default run-method decision (megapowers a
+2026-12-14T02:01:45 gate=outward PASS-receipt verb=git push cmd=cat .superstack/outward-pass && git add .superstack && git commit -q -m "chore: 
+2026-12-14T02:13:54 gate=outward PASS-receipt verb=git push cmd=date -u '+now %H:%M' && node scripts/okf-validate.mjs | tail -1 && git diff --st
+2026-12-14T02:14:14 gate=outward PASS-receipt verb=git push cmd=git add .superstack && git commit -q -m "chore: update outward gate bookkeepingC
