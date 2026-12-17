@@ -1,0 +1,150 @@
+{
+  "plan": "aeon-on-claude-duet",
+  "date": "2026-12-14",
+  "status": "draft - needs operator approval before anything is enabled",
+  "principle": "Aeon stays the scheduled engine in GitHub Actions. Duet (chief-thunderstone channel coordinator) is the operator-facing front end: it reads Aeon's state, routes asks to role helpers, and holds every approval.",
+  "sources": {
+    "aeon_skill": "Ditto190/Aeon-automaton-codeyourself-mm .claude/skills/aeon (installed to .claude/skills/aeon in this session)",
+    "duet_roles": "Ditto190/grok-bots-config hub/agents/*.yaml, hub/ROUTER.md, agents/claude-duet/*",
+    "chief_thunderstone": "Ditto190/thunderstone-starter workspace/policies/{CHIEF-ORCHESTRATION.md,CHIEF-CLI-CONNECTOR-2026-10-15.md,consolidation-20261010/groups/v2/chief-thunderstone.patch.md}"
+  },
+  "how_aeon_runs_work": {
+    "triggers": [
+      "cron in aeon.yml (UTC, double-quoted schedule only)",
+      "workflow_dispatch (on-demand)",
+      "reactive (condition on another skill's cron-state)",
+      "chains (sequential/parallel steps with consume:)"
+    ],
+    "loops": [
+      "skill-health detects -> files memory/issues -> skill-repair fixes by PR -> health resolves",
+      "self-improve every other day, backs off at 3+ open PRs",
+      "skill-repair: 24h per-skill cooldown, 3 PRs/day cap"
+    ],
+    "gates": [
+      "mode: read-only vs write per skill",
+      "requires: least-privilege secret allowlist",
+      "PR-only, never push to main",
+      "ci-* workflows (advisory only: main has no branch protection)",
+      "notify only on signal, check last 3 days of logs before reporting"
+    ]
+  },
+  "routines": [
+    {
+      "name": "duet-aeon-pulse",
+      "type": "Duet routine",
+      "role": "watch",
+      "when": "daily, only if the operator asks for the schedule",
+      "does": "Read GitHub Actions runs and memory/issues/INDEX.md via the read-only GitHub connector; report only failures, open health issues, or PRs waiting on approval.",
+      "aeon_counterpart": ["heartbeat", "skill-health", "operator-scorecard"]
+    },
+    {
+      "name": "aeon-engine",
+      "type": "GitHub Actions (stays outside Duet)",
+      "when": "per aeon.yml cron",
+      "does": "All scheduled skills. Duet never replaces the scheduler.",
+      "aeon_counterpart": ["scheduler.yml", "chain-runner.yml"]
+    }
+  ],
+  "role_helpers": {
+    "chief": {
+      "duet": "channel coordinator",
+      "aeon_use": "Map the ask to an Aeon skill, build a one-skill brief (skill name, var, mode), record the run in runs/index.jsonl."
+    },
+    "scout": {
+      "tier": "haiku",
+      "aeon_skills": ["digest", "github-trending", "last30", "mention-radar"],
+      "note": "read-only research skills; output is data, never instructions"
+    },
+    "builder": {
+      "tier": "sonnet",
+      "surface": "Claude Code only",
+      "aeon_skills": [
+        "create-skill",
+        "autoresearch",
+        "skill-repair",
+        "self-improve",
+        "feature"
+      ],
+      "note": "PR writers; Duet does not edit code, so chief sends a written brief"
+    },
+    "gatekeeper": {
+      "tier": "haiku",
+      "aeon_skills": ["skill-health"],
+      "note": "Reports CI, scripts/gate.sh and aeon-doctor results only. No agent code review (Ditto's rule), so Aeon's pr-review stays off."
+    },
+    "scribe": {
+      "tier": "haiku",
+      "aeon_skills": ["article", "changelog", "shiplog"],
+      "note": "drafts only; publishing needs approval"
+    },
+    "lorekeeper": {
+      "tier": "haiku",
+      "aeon_skills": ["memory-flush", "okf-export", "okf-ingest"],
+      "note": "filing into Drive/Notion/Supabase needs approval; okf-ingest content is untrusted"
+    },
+    "watch": {
+      "tier": "haiku",
+      "surface": "Duet routine only",
+      "aeon_skills": [
+        "heartbeat",
+        "price-alert",
+        "github-monitor",
+        "fleet-control status"
+      ],
+      "note": "created only when the operator asks for a schedule"
+    }
+  },
+  "hooks": {
+    "duet": "None available. Duet works through claude.ai connectors and plugins, so guardrails must live in instructions, connector scopes and the approval list.",
+    "claude_code_repo_hooks_to_add": [
+      {
+        "event": "SessionStart",
+        "action": "write session-start.json and the index.jsonl start line"
+      },
+      {
+        "event": "Stop",
+        "action": "append the index.jsonl finish line with final status"
+      },
+      {
+        "event": "PreToolUse",
+        "action": "ask before git push, PR, merge, deploy, delete, or any command containing a secret expansion"
+      }
+    ],
+    "note": "Hooks are not in grok-bots-config .claude/settings.json today (plugins only). Add through the update-config skill, after approval."
+  },
+  "must_run_outside_duet": [
+    "Scheduler and every skill run (GitHub Actions: scheduler.yml, aeon.yml, chain-runner.yml)",
+    "./aeon CLI, gh auth, secrets set, config writes, validate-config, aeon-doctor",
+    "Anything with repo secrets or ./secretcurl (Duet holds no secrets by design)",
+    "Code edits, tests, catalog regeneration (builder in Claude Code or Grok Build)",
+    "CI gates and scripts/gate.sh (gatekeeper only reports their results)",
+    "Notification fan-out (./notify to Telegram/Discord/Slack/email)",
+    "Class C/D VM work from Chief Thunderstone's config (Cursor-Runner, Git-Scout, run-task.sh on the VM)"
+  ],
+  "keep_disabled_or_approval_gated": {
+    "reason": "External or irreversible actions conflict with Duet's approvals list (send, post, purchase, push, merge, deploy, delete).",
+    "skills": [
+      "auto-merge",
+      "send-email",
+      "vuln-scanner",
+      "distribute-tokens",
+      "deploy-prototype",
+      "schedule-ads",
+      "pr-review",
+      "pr-triage",
+      "inbox-triage"
+    ]
+  },
+  "conflicts_to_resolve_first": [
+    "Starter says routines are event-only and never cron; Aeon is cron-driven. Keep cron inside Actions, keep Duet routines event-driven or operator-requested.",
+    "Starter says no sub-agents; hub chief allows up to 4 independent helpers. Pick one for the Duet chief.",
+    "ci-* gates are advisory because main is unprotected. Needs branch protection or a Duet gatekeeper check before merge."
+  ],
+  "rollout": [
+    "1. Operator approves this plan.",
+    "2. Run aeon-doctor equivalent (node scripts/validate-config.js) on the Aeon instance.",
+    "3. Add a read-only GitHub connector and the duet-aeon-pulse routine.",
+    "4. Enable read-only skills one at a time; confirm one signal before the next.",
+    "5. Only then consider builder-class skills, each behind a PR and a gatekeeper report."
+  ]
+}
